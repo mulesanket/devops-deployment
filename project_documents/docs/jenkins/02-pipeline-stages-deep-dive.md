@@ -161,7 +161,7 @@ The first one needs the value for tag construction. The second one prints the as
 
 **Expected log line:**
 ```
-Arn: arn:aws:sts::483829975256:assumed-role/shopease-webapp-development-ci-agent-irsa/botocore-session-...
+Arn: arn:aws:sts::028872333925:assumed-role/shopease-webapp-development-ci-agent-irsa/botocore-session-...
 ```
 
 ---
@@ -318,7 +318,7 @@ The cache repo (`shopease-webapp-development-auth-service-cache`) doesn't exist 
 
 **Real log proof (build #63):**
 ```
-time="..." level=info msg="Pushing image to 483829975256.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:90b581f"
+time="..." level=info msg="Pushing image to 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:90b581f"
 time="..." level=info msg="Pushed ...@sha256:1b7a3f5a9416b3334737425f03f608090c14f5218bcc6cfa4bd2b15c3548d1c8"
 ```
 
@@ -391,7 +391,7 @@ container('aws') {
 ```json
 {
     "imageDetails": [{
-        "registryId": "483829975256",
+        "registryId": "028872333925",
         "repositoryName": "shopease-webapp-development-auth-service",
         "imageDigest": "sha256:1b7a3f5a9416b3334737425f03f608090c14f5218bcc6cfa4bd2b15c3548d1c8",
         "imageTags": ["90b581f", "development-latest"],

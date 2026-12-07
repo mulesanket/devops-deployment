@@ -19,7 +19,7 @@ module "s3_cloudfront_policy" {
   s3_bucket_id                = module.s3_frontend.frontend_bucket_id
   cloudfront_distribution_arn = module.cloudfront.cloudfront_distribution_arn
   s3_bucket_arn               = module.s3_frontend.frontend_bucket_arn
-  account_id                  = "483829975256"
+  account_id                  = "028872333925"
   sns_topic_arn               = module.signup_sns.topic_arn
   sqs_queue_arn               = module.signup_sqs.queue_arn
   sqs_queue_url               = module.signup_sqs.queue_url

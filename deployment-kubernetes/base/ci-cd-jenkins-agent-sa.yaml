@@ -29,7 +29,7 @@ metadata:
     #   infrastructure-terraform/environments/development/ci-cd.tf
     # Role grants:  ECR push to shopease-webapp-development-* repos
     #               S3 put to shopease-webapp-development-ci-artifacts bucket
-    eks.amazonaws.com/role-arn: arn:aws:iam::483829975256:role/shopease-webapp-development-ci-agent-irsa
+    eks.amazonaws.com/role-arn: arn:aws:iam::028872333925:role/shopease-webapp-development-ci-agent-irsa
 
 
 

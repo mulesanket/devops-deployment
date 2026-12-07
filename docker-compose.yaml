@@ -8,7 +8,7 @@ services:
 
   # ===== Auth Service =====
   auth-service:
-    image: 483829975256.dkr.ecr.ap-south-1.amazonaws.com/auth-service:v1
+    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/auth-service:v1
     container_name: auth-service
     ports:
       - "8080:8080"
@@ -19,7 +19,7 @@ services:
       APP_JWT_SECRET: ShopEaseSecretKey2026SuperSecureLongKeyForJWTTokenGeneration1234567890
       APP_JWT_EXPIRATION_MS: "86400000"
       AWS_REGION: ap-south-1
-      AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:483829975256:shopease-signup-topic
+      AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:028872333925:shopease-signup-topic
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/auth/health"]
       interval: 30s
@@ -31,7 +31,7 @@ services:
 
   # ===== Product Service =====
   product-service:
-    image: 483829975256.dkr.ecr.ap-south-1.amazonaws.com/product-service:v1
+    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/product-service:v1
     container_name: product-service
     ports:
       - "8081:8081"
@@ -49,7 +49,7 @@ services:
       - shopease-network
   # ===== Cart Service =====
   cart-service:
-    image: 483829975256.dkr.ecr.ap-south-1.amazonaws.com/cart-service:v1
+    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/cart-service:v1
     container_name: cart-service
     ports:
       - "8082:8082"
@@ -69,7 +69,7 @@ services:
 
   # ===== Order Service =====
   order-service:
-    image: 483829975256.dkr.ecr.ap-south-1.amazonaws.com/order-service:v1
+    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/order-service:v1
     container_name: order-service
     ports:
       - "8083:8083"
