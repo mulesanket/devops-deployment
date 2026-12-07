@@ -1,4 +1,4 @@
-﻿module "rds" {
+module "rds" {
   source = "../../modules/rds"
 
   project_name                = var.project_name

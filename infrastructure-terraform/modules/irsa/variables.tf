@@ -1,4 +1,4 @@
-﻿variable "role_name" {
+variable "role_name" {
   description = "Name of the IAM role to create (must be unique per AWS account)."
   type        = string
 }

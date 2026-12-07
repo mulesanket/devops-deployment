@@ -1,7 +1,7 @@
-﻿module "s3_frontend" {
+module "s3_frontend" {
   source = "../../modules/s3-frontend"
 
-  s3_frontend_bucket_name = "shopease-frontend-dev-483829975256"
+  s3_frontend_bucket_name = "shopease-frontend-dev-028872333925"
   environment             = var.environment
 }
 
