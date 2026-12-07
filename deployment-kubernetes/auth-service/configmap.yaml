@@ -15,4 +15,4 @@ data:
   APP_JWT_EXPIRATION_MS: "86400000"
 
   AWS_REGION: ap-south-1
-  AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:028872333925:shopease-signup-topic
+  AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:028872333925:shopease-webapp-development-signup-topic
