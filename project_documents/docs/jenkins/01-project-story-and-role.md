@@ -47,7 +47,7 @@ The migration brief was simple but strict:
                 │              ┌────────────────────┐                     │
                 │              │ Jenkins controller │  Ubuntu EC2         │
                 │              │  (EC2, no builds)  │  Build account      │
-                │              │  jenkins-github-pat│  483829975256       │
+                │              │  jenkins-github-pat│  028872333925       │
                 │              │  K8s plugin        │                     │
                 │              └─────────┬──────────┘                     │
                 │                        │ (1) HTTPS + bearer token        │
@@ -86,7 +86,7 @@ The migration brief was simple but strict:
                        ┌───────────────────┼───────────────────┐
                        ▼                                       ▼
               ECR (push image)                    S3 ci-artifacts (future use:
-              483829975256.dkr.ecr...              SBOMs, scan reports, jars)
+              028872333925.dkr.ecr...              SBOMs, scan reports, jars)
               /shopease-webapp-
               development-*
                        │
@@ -125,7 +125,7 @@ File: `infrastructure-terraform/environments/development/ci-cd.tf`
   - Lifecycle: 30d → STANDARD_IA, 90d expire, 30d non-current expire
 - **IAM policy** narrowly scoped:
   - `ecr:GetAuthorizationToken` on `*` (the API requires `*`)
-  - All push/read ECR actions on `arn:aws:ecr:ap-south-1:483829975256:repository/shopease-webapp-development-*`
+  - All push/read ECR actions on `arn:aws:ecr:ap-south-1:028872333925:repository/shopease-webapp-development-*`
   - S3 read/write on the artifacts bucket only
 - **IRSA module** call — produces role `shopease-webapp-development-ci-agent-irsa` with trust condition `oidc:sub == system:serviceaccount:jenkins-cicd-agents:jenkins-agent-builder` and `aud == sts.amazonaws.com`
 
@@ -172,7 +172,7 @@ End-to-end time on a warm node: **~2 minutes**.
 
 ## 6. The Build Account / App Account Split (Phase 2 — Talking Point Only)
 
-Today everything lives in account `483829975256`. The next iteration:
+Today everything lives in account `028872333925`. The next iteration:
 
 ```
 ┌────────────────────────┐     AssumeRole       ┌──────────────────────────┐

@@ -275,11 +275,11 @@ Image tagging approach:
 
 Example:
 
-    483829975256.dkr.ecr.ap-south-1.amazonaws.com/product-service:1.1.0
+    028872333925.dkr.ecr.ap-south-1.amazonaws.com/product-service:1.1.0
 
 or:
 
-    483829975256.dkr.ecr.ap-south-1.amazonaws.com/product-service:a1b2c3d
+    028872333925.dkr.ecr.ap-south-1.amazonaws.com/product-service:a1b2c3d
 
 This helps with traceability and rollback.
 

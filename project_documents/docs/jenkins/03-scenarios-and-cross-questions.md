@@ -53,7 +53,7 @@ Concrete chain:
   "Statement": [{
     "Effect": "Allow",
     "Principal": {
-      "Federated": "arn:aws:iam::483829975256:oidc-provider/oidc.eks.ap-south-1.amazonaws.com/id/63D158CCDA9F25D6B374AB26605FF873"
+      "Federated": "arn:aws:iam::028872333925:oidc-provider/oidc.eks.ap-south-1.amazonaws.com/id/63D158CCDA9F25D6B374AB26605FF873"
     },
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
@@ -74,7 +74,7 @@ Concrete chain:
 ### B2. "Walk me through what happens when `aws sts get-caller-identity` runs inside a build pod."
 
 1. Pod starts. **EKS pod-identity-webhook** (admission controller) sees the SA has annotation `eks.amazonaws.com/role-arn`, mutates the pod spec:
-   - Adds env `AWS_ROLE_ARN=arn:aws:iam::483829975256:role/shopease-webapp-development-ci-agent-irsa`
+   - Adds env `AWS_ROLE_ARN=arn:aws:iam::028872333925:role/shopease-webapp-development-ci-agent-irsa`
    - Adds env `AWS_WEB_IDENTITY_TOKEN_FILE=/var/run/secrets/eks.amazonaws.com/serviceaccount/token`
    - Mounts a projected volume that *kubelet* refreshes with a fresh 1-hour-lifetime SA token.
 2. `aws sts get-caller-identity` triggers the AWS SDK's credential chain.
@@ -86,7 +86,7 @@ Concrete chain:
 
 **The line in our log proving all this worked:**
 ```
-Arn: arn:aws:sts::483829975256:assumed-role/shopease-webapp-development-ci-agent-irsa/botocore-session-1779520115
+Arn: arn:aws:sts::028872333925:assumed-role/shopease-webapp-development-ci-agent-irsa/botocore-session-1779520115
 ```
 
 ### B3. "Why is the IAM policy scoped to `shopease-webapp-development-*`?"
@@ -95,7 +95,7 @@ Arn: arn:aws:sts::483829975256:assumed-role/shopease-webapp-development-ci-agent
 
 The resource ARN pattern in `ci-cd.tf`:
 ```
-arn:aws:ecr:ap-south-1:483829975256:repository/shopease-webapp-development-*
+arn:aws:ecr:ap-south-1:028872333925:repository/shopease-webapp-development-*
 ```
 
 This means `ecr:PutImage` succeeds against `shopease-webapp-development-auth-service` but returns AccessDenied against `shopease-webapp-production-auth-service`, even though both are in the same account. When we cross-account in Phase 2, the principle stays the same — the build-account role only gets `sts:AssumeRole` to one narrow role in the app account.
@@ -410,7 +410,7 @@ Pod              Webhook         Kubelet          AWS SDK         STS           
 │   kaniko-cache   (emptyDir)   → /kaniko/.cache (kaniko only)              │
 │                                                                          │
 │  IRSA-injected env (all containers):                                     │
-│   AWS_ROLE_ARN=arn:aws:iam::483829975256:role/...ci-agent-irsa           │
+│   AWS_ROLE_ARN=arn:aws:iam::028872333925:role/...ci-agent-irsa           │
 │   AWS_WEB_IDENTITY_TOKEN_FILE=/var/run/secrets/.../token                 │
 └─────────────────────────────────────────────────────────────────────────┘
 ```

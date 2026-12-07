@@ -1,4 +1,4 @@
-﻿module "signup_sns" {
+module "signup_sns" {
   source       = "../../modules/sns"
   project_name = var.project_name
   environment  = var.environment

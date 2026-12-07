@@ -1,4 +1,4 @@
-﻿data "aws_iam_policy_document" "external_secrets_read" {
+data "aws_iam_policy_document" "external_secrets_read" {
   statement {
     sid    = "ReadShopEaseAppSecrets"
     effect = "Allow"

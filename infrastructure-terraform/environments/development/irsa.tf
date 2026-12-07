@@ -1,4 +1,4 @@
-﻿locals {
+locals {
   k8s_namespace = "shopease-webapp-development"
 }
 

@@ -1,4 +1,4 @@
-﻿module "eks_iam_roles" {
+module "eks_iam_roles" {
   source           = "../../modules/eks-iam-role"
   eks_cluster_name = var.eks_cluster_name
 }

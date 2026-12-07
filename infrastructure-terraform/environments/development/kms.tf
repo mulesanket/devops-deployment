@@ -1,4 +1,4 @@
-﻿module "app_secrets_kms" {
+module "app_secrets_kms" {
   source = "../../modules/kms"
 
   alias       = "${var.project_name}-${var.environment}-app-secrets"
