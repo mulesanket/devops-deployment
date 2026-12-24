@@ -1,22 +1,29 @@
+import html
 import json
+import os
+
 import boto3
 
-ses_client = boto3.client('ses', region_name='ap-south-1')
-SENDER_EMAIL = 'sanketsp60@gmail.com'
+# SES uses the function's own region (AWS_REGION is set by Lambda).
+ses_client = boto3.client('ses')
+SENDER_EMAIL = os.environ['SENDER_EMAIL']
+STORE_URL = os.environ['STORE_URL']
+
 
 def lambda_handler(event, context):
+    # Report failures one by one, so a bad message doesn't resend the others.
+    failures = []
     for record in event['Records']:
-        # SQS message body contains the SNS message
-        sns_message = json.loads(record['body'])
-        # The actual payload is inside 'Message'
-        payload = json.loads(sns_message['Message'])
-        
-        user_name = payload['name']
-        user_email = payload['email']
-        
-        send_welcome_email(user_name, user_email)
-    
-    return {'statusCode': 200, 'body': 'Emails sent'}
+        try:
+            # SQS message body contains the SNS message; the payload is inside 'Message'.
+            sns_message = json.loads(record['body'])
+            payload = json.loads(sns_message['Message'])
+            send_welcome_email(payload['name'], payload['email'])
+        except Exception as e:
+            print(f"Failed to process message {record['messageId']}: {e!r}")
+            failures.append({'itemIdentifier': record['messageId']})
+
+    return {'batchItemFailures': failures}
 
 
 def send_welcome_email(name, email):
@@ -50,7 +57,7 @@ def send_welcome_email(name, email):
                 <p>Your journey to great shopping starts here</p>
             </div>
             <div class="body">
-                <h2>Hi {name}! 👋</h2>
+                <h2>Hi {html.escape(name)}! 👋</h2>
                 <p>We're thrilled to have you on board. Your account has been successfully created and you're all set to explore thousands of amazing products.</p>
                 
                 <div class="features">
@@ -73,7 +80,7 @@ def send_welcome_email(name, email):
                 </div>
                 
                 <p>Start browsing our curated collections and find something you love!</p>
-                <a href="#" class="cta">Start Shopping →</a>
+                <a href="{STORE_URL}" class="cta">Start Shopping →</a>
             </div>
             <div class="footer">
                 <p>© 2026 ShopEase. All rights reserved.</p>
@@ -98,4 +105,4 @@ def send_welcome_email(name, email):
         }
     )
     
-    print(f"Welcome email sent to {email}")
+    print("Welcome email sent")

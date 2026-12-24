@@ -1,16 +1,9 @@
-const PRODUCT_API = import.meta.env.VITE_API_BASE_URL || '/api'
-
-async function request(endpoint) {
-  const response = await fetch(`${PRODUCT_API}${endpoint}`)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Request failed')
-  return data
-}
+import { api } from './client'
 
 export const productApi = {
-  getAllProducts: () => request('/products'),
-  getProductById: (id) => request(`/products/${id}`),
-  getProductsByCategory: (categoryId) => request(`/products/category/${categoryId}`),
-  searchProducts: (keyword) => request(`/products/search?keyword=${encodeURIComponent(keyword)}`),
-  getAllCategories: () => request('/categories'),
+  getAllProducts: () => api.get('/products'),
+  getProductById: (id) => api.get(`/products/${id}`),
+  getProductsByCategory: (categoryId) => api.get(`/products/category/${categoryId}`),
+  searchProducts: (keyword) => api.get(`/products/search?keyword=${encodeURIComponent(keyword)}`),
+  getAllCategories: () => api.get('/categories'),
 }

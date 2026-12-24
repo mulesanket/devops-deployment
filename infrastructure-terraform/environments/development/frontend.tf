@@ -12,6 +12,7 @@ module "cloudfront" {
   environment                    = var.environment
   s3_bucket_id                   = module.s3_frontend.frontend_bucket_id
   s3_bucket_regional_domain_name = module.s3_frontend.bucket_regional_domain_name
+  api_alb_name                   = var.enable_api_origin ? "shopease-webapp-alb" : null
 }
 
 module "s3_cloudfront_policy" {

@@ -1,1 +1,20 @@
-shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cart-service-config
+  namespace: shopease-webapp-development
+  labels:
+    app: cart-service-deployment
+    app.kubernetes.io/name: cart-service
+    app.kubernetes.io/part-of: shopease-webapp
+
+data:
+  # Aurora writer endpoint (terraform output database_endpoint). The password comes from
+  # AWS Secrets Manager through external-secret.yaml.
+  SPRING_DATASOURCE_URL: jdbc:postgresql://shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com:5432/shopease
+  SPRING_DATASOURCE_USERNAME: shopease_admin
+
+  APP_PRODUCT_SERVICE_URL: http://product-service.shopease-webapp-development.svc.cluster.local:80
+
+  # Tighten to the exact CloudFront URL once it is known (terraform output cloudfront_domain_name).
+  APP_CORS_ALLOWED_ORIGINS: "https://*.cloudfront.net"

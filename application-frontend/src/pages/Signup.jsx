@@ -47,7 +47,7 @@ function Signup() {
           </div>
           <div className="form-group">
             <label>Password</label>
-            <input type="password" name="password" placeholder="••••••••" value={form.password} onChange={handleChange} required />
+            <input type="password" name="password" placeholder="••••••••" value={form.password} onChange={handleChange} minLength={8} maxLength={72} required />
           </div>
           <div className="form-group">
             <label>Confirm Password</label>

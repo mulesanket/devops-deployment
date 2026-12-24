@@ -1,96 +1,113 @@
 # ============================================
-# Docker Compose - ShopEase Backend Services
-# For local/EC2 testing before deploying to EKS
+# Docker Compose - ShopEase backend for local testing
 # Author: Sanket Mule
+#
+#   1. cp .env.example .env      (then set the two values)
+#   2. mvn -f application-backend/pom.xml clean package
+#   3. docker compose up --build
+#
+# Uses its own PostgreSQL container and no AWS resources. Signup works, but no
+# welcome email is sent: the failed SNS publish is only logged.
 # ============================================
+
+x-database: &database
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/shopease
+  SPRING_DATASOURCE_USERNAME: shopease_admin
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+
+x-depends-on-postgres: &depends-on-postgres
+  postgres:
+    condition: service_healthy
 
 services:
 
-  # ===== Auth Service =====
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: shopease
+      POSTGRES_USER: shopease_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shopease_admin -d shopease"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   auth-service:
-    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/auth-service:v1
-    container_name: auth-service
+    build:
+      context: application-backend
+      dockerfile: auth-service/Dockerfile
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com
-      SPRING_DATASOURCE_USERNAME: shopease_admin
-      SPRING_DATASOURCE_PASSWORD: Adminuser123
-      APP_JWT_SECRET: ShopEaseSecretKey2026SuperSecureLongKeyForJWTTokenGeneration1234567890
+      <<: *database
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in .env}
       APP_JWT_EXPIRATION_MS: "86400000"
       AWS_REGION: ap-south-1
-      AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:028872333925:shopease-webapp-development-signup-topic
+      AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:000000000000:local
+      AWS_EC2_METADATA_DISABLED: "true"
+    depends_on: *depends-on-postgres
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/auth/health"]
-      interval: 30s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 40s
-    networks:
-      - shopease-network
+      retries: 5
+      start_period: 60s
 
-  # ===== Product Service =====
   product-service:
-    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/product-service:v1
-    container_name: product-service
+    build:
+      context: application-backend
+      dockerfile: product-service/Dockerfile
     ports:
       - "8081:8081"
     environment:
-      SPRING_DATASOURCE_URL: shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com
-      SPRING_DATASOURCE_USERNAME: shopease_admin
-      SPRING_DATASOURCE_PASSWORD: Adminuser123
+      <<: *database
+    depends_on: *depends-on-postgres
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8081/api/products/health"]
-      interval: 30s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 40s
-    networks:
-      - shopease-network
-  # ===== Cart Service =====
+      retries: 5
+      start_period: 60s
+
   cart-service:
-    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/cart-service:v1
-    container_name: cart-service
+    build:
+      context: application-backend
+      dockerfile: cart-service/Dockerfile
     ports:
       - "8082:8082"
     environment:
-      SPRING_DATASOURCE_URL: shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com
-      SPRING_DATASOURCE_USERNAME: shopease_admin
-      SPRING_DATASOURCE_PASSWORD: Adminuser123
-      APP_JWT_SECRET: ShopEaseSecretKey2026SuperSecureLongKeyForJWTTokenGeneration1234567890
+      <<: *database
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in .env}
+      APP_PRODUCT_SERVICE_URL: http://product-service:8081
+    depends_on: *depends-on-postgres
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8082/api/cart/health"]
-      interval: 30s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8082/actuator/health/readiness"]
+      interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 90s
-    networks:
-      - shopease-network
+      start_period: 60s
 
-  # ===== Order Service =====
   order-service:
-    image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/order-service:v1
-    container_name: order-service
+    build:
+      context: application-backend
+      dockerfile: order-service/Dockerfile
     ports:
       - "8083:8083"
     environment:
-      SPRING_DATASOURCE_URL: shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com
-      SPRING_DATASOURCE_USERNAME: shopease_admin
-      SPRING_DATASOURCE_PASSWORD: Adminuser123
-      APP_JWT_SECRET: ShopEaseSecretKey2026SuperSecureLongKeyForJWTTokenGeneration1234567890
+      <<: *database
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in .env}
       APP_CART_SERVICE_URL: http://cart-service:8082
-    depends_on:
-      cart-service:
-        condition: service_healthy
+      APP_PRODUCT_SERVICE_URL: http://product-service:8081
+    depends_on: *depends-on-postgres
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8083/api/orders/health"]
-      interval: 30s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8083/actuator/health/readiness"]
+      interval: 10s
       timeout: 5s
-      retries: 3
-      start_period: 40s
-    networks:
-      - shopease-network
+      retries: 5
+      start_period: 60s
 
-networks:
-  shopease-network:
-    driver: bridge
+volumes:
+  postgres-data:

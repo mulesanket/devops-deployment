@@ -85,6 +85,7 @@ resource "aws_lambda_function" "this" {
   environment {
     variables = {
       SENDER_EMAIL = var.sender_email
+      STORE_URL    = var.store_url
     }
   }
 
@@ -99,5 +100,7 @@ resource "aws_lambda_event_source_mapping" "sqs_trigger" {
   event_source_arn = var.sqs_queue_arn
   function_name    = aws_lambda_function.this.arn
   batch_size       = 5
-  enabled          = true
+  # Retry only the messages that failed, not the whole batch.
+  function_response_types = ["ReportBatchItemFailures"]
+  enabled                 = true
 }

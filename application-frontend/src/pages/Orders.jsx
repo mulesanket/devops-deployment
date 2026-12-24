@@ -72,7 +72,7 @@ function Orders() {
                 </div>
                 <div className="order-card-items">
                   {order.items.slice(0, 3).map(item => (
-                    <img key={item.id} src={item.imageUrl || '/images/products/placeholder.jpg'}
+                    <img key={item.id} src={item.imageUrl || '/images/products/placeholder.svg'}
                       alt={item.productName} className="order-thumb" />
                   ))}
                   {order.items.length > 3 && (

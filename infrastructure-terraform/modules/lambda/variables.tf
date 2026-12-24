@@ -22,3 +22,8 @@ variable "sender_email" {
   description = "Verified SES sender email address"
   type        = string
 }
+
+variable "store_url" {
+  description = "Public URL of the store, linked from the welcome email"
+  type        = string
+}

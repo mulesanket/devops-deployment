@@ -32,13 +32,13 @@ variable "worker_instance_type" {
   type        = string
 }
 
-variable "db_master_password" {
-  description = "Master password for Aurora PostgreSQL"
-  type        = string
-  sensitive   = true
-}
-
 variable "ses_sender_email" {
   description = "Verified SES sender email for welcome emails"
   type        = string
+}
+
+variable "enable_api_origin" {
+  description = "Route /api/* on CloudFront to the ALB. Set to true once the Ingress has created the ALB, and back to false before deleting it."
+  type        = bool
+  default     = false
 }

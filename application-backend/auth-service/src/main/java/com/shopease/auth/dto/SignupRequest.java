@@ -15,6 +15,6 @@ public class SignupRequest {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 8, max = 72, message = "Password must be 8 to 72 characters") // BCrypt's limit is 72 bytes
     private String password;
 }

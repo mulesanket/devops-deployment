@@ -4,7 +4,7 @@ import { useCart } from '../context/CartContext'
 
 function Cart() {
   const { isAuthenticated } = useAuth()
-  const { cart, loading, updateQuantity, removeItem, clearCart } = useCart()
+  const { cart, loading, error, updateQuantity, removeItem, clearCart } = useCart()
   const navigate = useNavigate()
 
   if (!isAuthenticated) {
@@ -18,7 +18,7 @@ function Cart() {
     )
   }
 
-  if (loading) return <div className="loading-page">Loading cart...</div>
+  if (loading && !cart) return <div className="loading-page">Loading cart...</div>
 
   const items = cart?.items || []
 
@@ -29,8 +29,10 @@ function Cart() {
         <p>{cart?.totalItems || 0} items in your cart</p>
       </div>
 
+      {error && <div className="auth-error">{error}</div>}
+
       <div className="cart-content">
-        {items.length === 0 ? (
+        {!cart ? null : items.length === 0 ? (
           <div className="cart-empty">
             <h2>Your cart is empty</h2>
             <p>Looks like you haven't added anything yet.</p>
@@ -42,7 +44,7 @@ function Cart() {
               {items.map(item => (
                 <div key={item.id} className="cart-item">
                   <div className="cart-item-image">
-                    <img src={item.imageUrl || '/images/products/placeholder.jpg'} alt={item.productName} />
+                    <img src={item.imageUrl || '/images/products/placeholder.svg'} alt={item.productName} />
                   </div>
                   <div className="cart-item-details">
                     <h3>{item.productName}</h3>

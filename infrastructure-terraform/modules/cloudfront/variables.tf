@@ -24,3 +24,9 @@ variable "price_class" {
   type        = string
   default     = "PriceClass_100"
 }
+
+variable "api_alb_name" {
+  description = "Name of the internal ALB that serves /api/*. Null disables the API route."
+  type        = string
+  default     = null
+}

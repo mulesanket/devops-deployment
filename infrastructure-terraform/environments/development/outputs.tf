@@ -36,3 +36,8 @@ output "external_secrets_irsa_role_arn" {
   description = "IAM role ARN for the External Secrets Operator. Annotate the ESO ServiceAccount with eks.amazonaws.com/role-arn=<this> in Step 4."
   value       = module.external_secrets_irsa.role_arn
 }
+
+output "database_endpoint" {
+  description = "Aurora writer endpoint. Use it in SPRING_DATASOURCE_URL in the four ConfigMaps."
+  value       = module.rds.cluster_endpoint
+}

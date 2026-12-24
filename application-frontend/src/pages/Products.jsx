@@ -6,6 +6,7 @@ function Products() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const activeCategory = searchParams.get('category')
@@ -29,13 +30,14 @@ function Products() {
 
   const loadProducts = async () => {
     setLoading(true)
+    setError('')
     try {
       const data = activeCategory
         ? await productApi.getProductsByCategory(activeCategory)
         : await productApi.getAllProducts()
       setProducts(data)
     } catch (err) {
-      console.error('Failed to load products:', err)
+      setError(err.message)
     } finally {
       setLoading(false)
     }
@@ -48,11 +50,12 @@ function Products() {
       return
     }
     setLoading(true)
+    setError('')
     try {
       const data = await productApi.searchProducts(searchTerm)
       setProducts(data)
     } catch (err) {
-      console.error('Search failed:', err)
+      setError(err.message)
     } finally {
       setLoading(false)
     }
@@ -69,7 +72,7 @@ function Products() {
 
   const getImageUrl = (imageUrl) => {
     // Product images are served from frontend public folder
-    return imageUrl || '/images/products/placeholder.jpg'
+    return imageUrl || '/images/products/placeholder.svg'
   }
 
   return (
@@ -125,6 +128,8 @@ function Products() {
         <main className="products-main">
           {loading ? (
             <div className="loading">Loading products...</div>
+          ) : error ? (
+            <div className="no-products"><p>{error}</p></div>
           ) : products.length === 0 ? (
             <div className="no-products">
               <p>No products found.</p>

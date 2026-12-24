@@ -1,6 +1,19 @@
-# Terraform 
+# Terraform
 .terraform
-.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# Java
+target/
+
+# Python
+__pycache__/
 
 # Node
 node_modules
+dist/
+
+# Local secrets
+.env
+.env.local

@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: product-service-deployment
@@ -113,7 +113,7 @@ spec:
 
           startupProbe:
             httpGet:
-              path: /api/products/health
+              path: /actuator/health/liveness
               port: 8081
             failureThreshold: 30
             periodSeconds: 5
@@ -121,16 +121,16 @@ spec:
 
           readinessProbe:
             httpGet:
-              path: /api/products/health
+              path: /actuator/health/readiness
               port: 8081
             initialDelaySeconds: 10
-            periodSeconds: 30
+            periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
 
           livenessProbe:
             httpGet:
-              path: /api/products/health
+              path: /actuator/health/liveness
               port: 8081
             initialDelaySeconds: 60
             periodSeconds: 30

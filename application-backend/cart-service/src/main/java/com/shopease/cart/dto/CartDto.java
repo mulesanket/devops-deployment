@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -13,6 +14,6 @@ public class CartDto {
     private Long id;
     private String userEmail;
     private List<CartItemDto> items;
-    private Double totalPrice;
+    private BigDecimal totalPrice;
     private int totalItems;
 }

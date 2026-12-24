@@ -33,13 +33,7 @@ spec:
           type: Utilization
           averageUtilization: 70
 
-    # Also watch memory — JVM apps can be memory-bound before CPU-bound
-    - type: Resource
-      resource:
-        name: memory
-        target:
-          type: Utilization
-          averageUtilization: 80
+    # No memory metric: the JVM keeps memory it has used, so pods would scale up and never back down.
 
   # ---- Scaling behavior (smooths out flapping) ----
   behavior:

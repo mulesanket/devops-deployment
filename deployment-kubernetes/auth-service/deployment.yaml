@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: auth-service-deployment
@@ -74,7 +74,7 @@ spec:
           # in git so the deployment.yaml is always valid YAML and
           # diff-friendly. The repo+region prefix is hard-coded because
           # it never changes across environments for this service.
-          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:503e039
+          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:8f48e9
           imagePullPolicy: IfNotPresent
 
           ports:
@@ -112,7 +112,7 @@ spec:
 
           startupProbe:
             httpGet:
-              path: /api/auth/health
+              path: /actuator/health/liveness
               port: 8080
             failureThreshold: 30
             periodSeconds: 5
@@ -120,16 +120,16 @@ spec:
 
           readinessProbe:
             httpGet:
-              path: /api/auth/health
+              path: /actuator/health/readiness
               port: 8080
             initialDelaySeconds: 10
-            periodSeconds: 30
+            periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
 
           livenessProbe:
             httpGet:
-              path: /api/auth/health
+              path: /actuator/health/liveness
               port: 8080
             initialDelaySeconds: 60
             periodSeconds: 30

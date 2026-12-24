@@ -1,94 +1,61 @@
 package com.shopease.order.service;
 
+import com.shopease.common.exception.BadRequestException;
+import com.shopease.common.exception.ResourceNotFoundException;
+import com.shopease.order.client.CartClient;
+import com.shopease.order.client.StockClient;
 import com.shopease.order.dto.*;
 import com.shopease.order.model.Order;
 import com.shopease.order.model.OrderItem;
 import com.shopease.order.model.OrderStatus;
 import com.shopease.order.repository.OrderRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 public class OrderService {
 
-    private final OrderRepository orderRepository;
-    private final RestTemplate restTemplate;
-    private final String cartServiceUrl;
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
-    public OrderService(OrderRepository orderRepository,
-                        @Value("${app.cart-service.url}") String cartServiceUrl) {
+    private final OrderRepository orderRepository;
+    private final CartClient cartClient;
+    private final StockClient stockClient;
+
+    public OrderService(OrderRepository orderRepository, CartClient cartClient, StockClient stockClient) {
         this.orderRepository = orderRepository;
-        this.restTemplate = new RestTemplate();
-        this.cartServiceUrl = cartServiceUrl;
+        this.cartClient = cartClient;
+        this.stockClient = stockClient;
     }
 
-    @Transactional
+    // Not @Transactional: the calls to other services must not hold a DB connection.
+    // Saving the order and its items is a single transaction inside save().
     public OrderDto placeOrder(String userEmail, String token, PlaceOrderRequest request) {
-        // 1. Fetch cart from cart-service
-        HttpHeaders headers = new HttpHeaders();
-        headers.setBearerAuth(token);
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
-
-        ResponseEntity<Map> cartResponse = restTemplate.exchange(
-                cartServiceUrl + "/api/cart", HttpMethod.GET, entity, Map.class);
-
-        Map<String, Object> cart = cartResponse.getBody();
-        if (cart == null) {
-            throw new RuntimeException("Failed to fetch cart");
+        List<CartClient.Item> cartItems = cartClient.getItems(token);
+        if (cartItems.isEmpty()) {
+            throw new BadRequestException("Your cart is empty. Add items before placing an order.");
         }
 
-        List<Map<String, Object>> cartItems = (List<Map<String, Object>>) cart.get("items");
-        if (cartItems == null || cartItems.isEmpty()) {
-            throw new RuntimeException("Cart is empty. Add items before placing an order.");
-        }
+        Order order = buildOrder(userEmail, request, cartItems);
+        List<StockClient.Item> stockItems = stockItems(order);
 
-        // 2. Create order
-        Order order = new Order();
-        order.setUserEmail(userEmail);
-        order.setStatus(OrderStatus.CONFIRMED);
-        order.setShippingName(request.getShippingName());
-        order.setShippingAddress(request.getShippingAddress());
-        order.setShippingCity(request.getShippingCity());
-        order.setShippingState(request.getShippingState());
-        order.setShippingZip(request.getShippingZip());
-        order.setShippingPhone(request.getShippingPhone());
-
-        double totalPrice = 0;
-        int totalItems = 0;
-
-        for (Map<String, Object> item : cartItems) {
-            OrderItem orderItem = new OrderItem();
-            orderItem.setOrder(order);
-            orderItem.setProductId(((Number) item.get("productId")).longValue());
-            orderItem.setProductName((String) item.get("productName"));
-            orderItem.setImageUrl((String) item.get("imageUrl"));
-            orderItem.setPrice(((Number) item.get("price")).doubleValue());
-            orderItem.setQuantity(((Number) item.get("quantity")).intValue());
-            orderItem.setSubtotal(((Number) item.get("subtotal")).doubleValue());
-
-            order.getItems().add(orderItem);
-            totalPrice += orderItem.getSubtotal();
-            totalItems += orderItem.getQuantity();
-        }
-
-        order.setTotalPrice(totalPrice);
-        order.setTotalItems(totalItems);
-        order = orderRepository.save(order);
-
-        // 3. Clear cart after placing order
+        stockClient.reserve(stockItems);
         try {
-            restTemplate.exchange(
-                    cartServiceUrl + "/api/cart", HttpMethod.DELETE, entity, Map.class);
+            order = orderRepository.save(order);
+        } catch (RuntimeException e) {
+            releaseStock(stockItems, "saving the order failed");
+            throw e;
+        }
+
+        try {
+            cartClient.clear(token);
         } catch (Exception e) {
-            // Log but don't fail the order
-            System.err.println("Warning: Failed to clear cart after order: " + e.getMessage());
+            // The order is already placed, so this must not fail the request.
+            log.warn("Order {} was placed but the cart could not be cleared", order.getId(), e);
         }
 
         return toDto(order);
@@ -102,27 +69,71 @@ public class OrderService {
     }
 
     public OrderDto getOrderById(String userEmail, Long orderId) {
-        Order order = orderRepository.findByIdAndUserEmail(orderId, userEmail)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
-        return toDto(order);
+        return toDto(findOrder(userEmail, orderId));
     }
 
-    @Transactional
     public OrderDto cancelOrder(String userEmail, Long orderId) {
-        Order order = orderRepository.findByIdAndUserEmail(orderId, userEmail)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+        Order order = findOrder(userEmail, orderId);
 
-        if (order.getStatus() == OrderStatus.SHIPPED || order.getStatus() == OrderStatus.DELIVERED) {
-            throw new RuntimeException("Cannot cancel order that is already " + order.getStatus().name().toLowerCase());
+        if (orderRepository.cancelIfOpen(orderId) == 0) {
+            OrderStatus current = findOrder(userEmail, orderId).getStatus();
+            throw new BadRequestException("Cannot cancel an order that is already " + current.name().toLowerCase());
         }
 
-        if (order.getStatus() == OrderStatus.CANCELLED) {
-            throw new RuntimeException("Order is already cancelled");
-        }
+        releaseStock(stockItems(order), "order " + orderId + " was cancelled");
+        return toDto(findOrder(userEmail, orderId));
+    }
 
-        order.setStatus(OrderStatus.CANCELLED);
-        order = orderRepository.save(order);
-        return toDto(order);
+    private Order findOrder(String userEmail, Long orderId) {
+        return orderRepository.findByIdAndUserEmail(orderId, userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    }
+
+    private Order buildOrder(String userEmail, PlaceOrderRequest request, List<CartClient.Item> cartItems) {
+        Order order = new Order();
+        order.setUserEmail(userEmail);
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setShippingName(request.getShippingName());
+        order.setShippingAddress(request.getShippingAddress());
+        order.setShippingCity(request.getShippingCity());
+        order.setShippingState(request.getShippingState());
+        order.setShippingZip(request.getShippingZip());
+        order.setShippingPhone(request.getShippingPhone());
+
+        BigDecimal totalPrice = BigDecimal.ZERO;
+        int totalItems = 0;
+        for (CartClient.Item item : cartItems) {
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setProductId(item.productId());
+            orderItem.setProductName(item.productName());
+            orderItem.setImageUrl(item.imageUrl());
+            orderItem.setPrice(item.price());
+            orderItem.setQuantity(item.quantity());
+            orderItem.setSubtotal(item.price().multiply(BigDecimal.valueOf(item.quantity())));
+            order.getItems().add(orderItem);
+
+            totalPrice = totalPrice.add(orderItem.getSubtotal());
+            totalItems += item.quantity();
+        }
+        order.setTotalPrice(totalPrice);
+        order.setTotalItems(totalItems);
+        return order;
+    }
+
+    private List<StockClient.Item> stockItems(Order order) {
+        return order.getItems().stream()
+                .map(i -> new StockClient.Item(i.getProductId(), i.getQuantity()))
+                .toList();
+    }
+
+    /** Best-effort: a failure is logged with the items so stock can be corrected by hand. */
+    private void releaseStock(List<StockClient.Item> items, String reason) {
+        try {
+            stockClient.release(items);
+        } catch (Exception e) {
+            log.error("Could not release stock after {}: {}", reason, items, e);
+        }
     }
 
     private OrderDto toDto(Order order) {

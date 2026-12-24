@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: order-service-deployment
@@ -106,7 +106,7 @@ spec:
 
           startupProbe:
             httpGet:
-              path: /api/orders/health
+              path: /actuator/health/liveness
               port: 8083
             failureThreshold: 30
             periodSeconds: 5
@@ -114,16 +114,16 @@ spec:
 
           readinessProbe:
             httpGet:
-              path: /api/orders/health
+              path: /actuator/health/readiness
               port: 8083
             initialDelaySeconds: 10
-            periodSeconds: 30
+            periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
 
           livenessProbe:
             httpGet:
-              path: /api/orders/health
+              path: /actuator/health/liveness
               port: 8083
             initialDelaySeconds: 60
             periodSeconds: 30

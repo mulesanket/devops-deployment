@@ -1,41 +1,43 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { SESSION_EXPIRED_EVENT } from '../api/client'
 
 const AuthContext = createContext(null)
 
+const NO_SESSION = { user: null, token: null }
+
+function loadSession() {
+  try {
+    const token = localStorage.getItem('token')
+    const user = JSON.parse(localStorage.getItem('user'))
+    return token && user ? { user, token } : NO_SESSION
+  } catch {
+    return NO_SESSION
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [token, setToken] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // Read on the first render, so a refresh doesn't briefly show "Please log in".
+  const [session, setSession] = useState(loadSession)
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem('token')
-    const storedUser = localStorage.getItem('user')
-    if (storedToken && storedUser) {
-      setToken(storedToken)
-      setUser(JSON.parse(storedUser))
-    }
-    setLoading(false)
-  }, [])
-
-  const login = (userData, jwtToken) => {
-    setUser(userData)
-    setToken(jwtToken)
-    localStorage.setItem('token', jwtToken)
-    localStorage.setItem('user', JSON.stringify(userData))
+  const login = (user, token) => {
+    localStorage.setItem('token', token)
+    localStorage.setItem('user', JSON.stringify(user))
+    setSession({ user, token })
   }
 
-  const logout = () => {
-    setUser(null)
-    setToken(null)
+  const logout = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
-  }
+    setSession(NO_SESSION)
+  }, [])
 
-  const isAuthenticated = !!token
+  useEffect(() => {
+    window.addEventListener(SESSION_EXPIRED_EVENT, logout)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, logout)
+  }, [logout])
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, isAuthenticated, login, logout }}>
+    <AuthContext.Provider value={{ ...session, isAuthenticated: !!session.token, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

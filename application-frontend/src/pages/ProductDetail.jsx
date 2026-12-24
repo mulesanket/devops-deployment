@@ -13,6 +13,7 @@ function ProductDetail() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
+  const [cartMessage, setCartMessage] = useState(null)
 
   useEffect(() => {
     loadProduct()
@@ -20,6 +21,8 @@ function ProductDetail() {
 
   const loadProduct = async () => {
     setLoading(true)
+    setError('')
+    setCartMessage(null)
     try {
       const data = await productApi.getProductById(id)
       setProduct(data)
@@ -27,6 +30,23 @@ function ProductDetail() {
       setError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      navigate('/login')
+      return
+    }
+    setAdding(true)
+    setCartMessage(null)
+    try {
+      await addToCart(product)
+      setCartMessage({ ok: true, text: 'Added to your cart' })
+    } catch (err) {
+      setCartMessage({ ok: false, text: err.message })
+    } finally {
+      setAdding(false)
     }
   }
 
@@ -38,7 +58,7 @@ function ProductDetail() {
     <div className="product-detail-page">
       <div className="product-detail-container">
         <div className="product-detail-image">
-          <img src={product.imageUrl || '/images/products/placeholder.jpg'} alt={product.name} />
+          <img src={product.imageUrl || '/images/products/placeholder.svg'} alt={product.name} />
         </div>
         <div className="product-detail-info">
           <Link to="/products" className="back-link">← Back to Products</Link>
@@ -55,15 +75,13 @@ function ProductDetail() {
           </div>          <button
             className="btn-add-cart"
             disabled={product.stock === 0 || adding}
-            onClick={async () => {
-              if (!isAuthenticated) { navigate('/login'); return }
-              setAdding(true)
-              try { await addToCart(product) } catch (e) { console.error(e) }
-              finally { setAdding(false) }
-            }}
+            onClick={handleAddToCart}
           >
             {adding ? 'Adding...' : product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
           </button>
+          {cartMessage && (
+            <p role="status" className={cartMessage.ok ? 'in-stock' : 'out-stock'}>{cartMessage.text}</p>
+          )}
         </div>
       </div>
     </div>

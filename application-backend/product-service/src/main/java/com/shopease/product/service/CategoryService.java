@@ -5,6 +5,7 @@ import com.shopease.common.exception.ResourceNotFoundException;
 import com.shopease.product.dto.CategoryDto;
 import com.shopease.product.model.Category;
 import com.shopease.product.repository.CategoryRepository;
+import com.shopease.product.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,9 +15,11 @@ import java.util.stream.Collectors;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository) {
         this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
     }
 
     public List<CategoryDto> getAllCategories() {
@@ -43,13 +46,12 @@ public class CategoryService {
     }
 
     private CategoryDto toDto(Category category) {
-        int productCount = category.getProducts() != null ? category.getProducts().size() : 0;
         return new CategoryDto(
                 category.getId(),
                 category.getName(),
                 category.getDescription(),
                 category.getImageUrl(),
-                productCount
+                productRepository.countByCategoryIdAndActiveTrue(category.getId())
         );
     }
 }

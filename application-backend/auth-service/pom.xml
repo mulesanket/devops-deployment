@@ -68,6 +68,12 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>sns</artifactId>
         </dependency>
+        <!-- Needed at runtime for IRSA (web identity) credentials in EKS -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sts</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>

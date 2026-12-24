@@ -4,8 +4,12 @@ import com.shopease.product.model.Category;
 import com.shopease.product.model.Product;
 import com.shopease.product.repository.CategoryRepository;
 import com.shopease.product.repository.ProductRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -13,22 +17,37 @@ import java.util.List;
 @Component
 public class DataSeeder implements CommandLineRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
+
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final TransactionTemplate transactionTemplate;
 
-    public DataSeeder(CategoryRepository categoryRepository, ProductRepository productRepository) {
+    public DataSeeder(CategoryRepository categoryRepository, ProductRepository productRepository,
+                      TransactionTemplate transactionTemplate) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Override
     public void run(String... args) {
         if (categoryRepository.count() > 0) {
-            System.out.println("Data already seeded. Skipping...");
+            log.info("Data already seeded. Skipping.");
             return;
         }
 
-        System.out.println("Seeding categories and products...");
+        // One transaction, so a crash can't leave a half-seeded catalog. If another replica
+        // seeds first, the unique category name rejects this one and it rolls back.
+        try {
+            transactionTemplate.executeWithoutResult(status -> seed());
+            log.info("Data seeding completed: 4 categories, 16 products.");
+        } catch (DataIntegrityViolationException e) {
+            log.info("Another instance already seeded the data. Skipping.");
+        }
+    }
+
+    private void seed() {
 
         // Categories
         Category electronics = createCategory("Electronics", "Gadgets, devices & tech accessories");
@@ -75,8 +94,6 @@ public class DataSeeder implements CommandLineRunner {
                 new BigDecimal("42.99"), "/images/products/makeup-palette.jpg", 50, beauty);
         createProduct("Face Serum", "Vitamin C brightening face serum with hyaluronic acid",
                 new BigDecimal("29.99"), "/images/products/face-serum.jpg", 60, beauty);
-
-        System.out.println("Data seeding completed! 4 categories, 16 products.");
     }
 
     private Category createCategory(String name, String description) {

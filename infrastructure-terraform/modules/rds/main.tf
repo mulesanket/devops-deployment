@@ -54,6 +54,8 @@ resource "aws_rds_cluster" "aurora" {
   db_subnet_group_name   = aws_db_subnet_group.aurora.name
   vpc_security_group_ids = [aws_security_group.aurora.id]
 
+  # Apply password changes now, so Aurora and Secrets Manager stay in step.
+  apply_immediately   = true
   storage_encrypted   = true
   deletion_protection = var.deletion_protection
 

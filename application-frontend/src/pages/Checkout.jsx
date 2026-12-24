@@ -6,7 +6,7 @@ import { orderApi } from '../api/orders'
 
 function Checkout() {
   const { isAuthenticated } = useAuth()
-  const { cart, clearCart } = useCart()
+  const { cart, loading: cartLoading, fetchCart } = useCart()
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
@@ -31,6 +31,8 @@ function Checkout() {
     )
   }
 
+  if (cartLoading && !cart) return <div className="loading-page">Loading cart...</div>
+
   const items = cart?.items || []
   if (items.length === 0) {
     return (
@@ -54,9 +56,9 @@ function Checkout() {
     setError('')
     try {
       const order = await orderApi.placeOrder(form)
-      // Clear local cart state
-      await clearCart()
       navigate(`/orders/${order.id}`, { state: { justPlaced: true } })
+      // The server has already emptied the cart; just refresh our copy.
+      fetchCart()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -121,7 +123,7 @@ function Checkout() {
           <div className="checkout-items">
             {items.map(item => (
               <div key={item.id} className="checkout-item">
-                <img src={item.imageUrl || '/images/products/placeholder.jpg'} alt={item.productName} />
+                <img src={item.imageUrl || '/images/products/placeholder.svg'} alt={item.productName} />
                 <div className="checkout-item-info">
                   <span className="checkout-item-name">{item.productName}</span>
                   <span className="checkout-item-qty">Qty: {item.quantity}</span>

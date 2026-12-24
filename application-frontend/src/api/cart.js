@@ -1,27 +1,9 @@
-const CART_API = import.meta.env.VITE_API_BASE_URL || '/api'
-
-async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('token')
-
-  const config = {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
-      ...options.headers,
-    },
-  }
-
-  const response = await fetch(`${CART_API}${endpoint}`, config)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || 'Request failed')
-  return data
-}
+import { api } from './client'
 
 export const cartApi = {
-  getCart: () => request('/cart'),
-  addToCart: (item) => request('/cart/items', { method: 'POST', body: JSON.stringify(item) }),
-  updateQuantity: (itemId, quantity) => request(`/cart/items/${itemId}`, { method: 'PUT', body: JSON.stringify({ quantity }) }),
-  removeItem: (itemId) => request(`/cart/items/${itemId}`, { method: 'DELETE' }),
-  clearCart: () => request('/cart', { method: 'DELETE' }),
+  getCart: () => api.get('/cart'),
+  addToCart: (productId, quantity) => api.post('/cart/items', { productId, quantity }),
+  updateQuantity: (itemId, quantity) => api.put(`/cart/items/${itemId}`, { quantity }),
+  removeItem: (itemId) => api.delete(`/cart/items/${itemId}`),
+  clearCart: () => api.delete('/cart'),
 }

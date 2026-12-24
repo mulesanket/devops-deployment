@@ -20,6 +20,7 @@ function OrderDetail() {
 
   const loadOrder = async () => {
     setLoading(true)
+    setError('')
     try {
       const data = await orderApi.getOrderById(id)
       setOrder(data)
@@ -88,7 +89,7 @@ function OrderDetail() {
           <h3>Items</h3>
           {order.items.map(item => (
             <div key={item.id} className="order-detail-item">
-              <img src={item.imageUrl || '/images/products/placeholder.jpg'} alt={item.productName} />
+              <img src={item.imageUrl || '/images/products/placeholder.svg'} alt={item.productName} />
               <div className="order-detail-item-info">
                 <h4>{item.productName}</h4>
                 <p>Qty: {item.quantity} × ${item.price.toFixed(2)}</p>

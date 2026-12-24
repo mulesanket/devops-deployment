@@ -18,6 +18,7 @@ module "welcome_email_lambda" {
   lambda_source_path = "${path.module}/../../../application-backend/lambda/welcome_email.py"
   sqs_queue_arn      = module.signup_sqs.queue_arn
   sender_email       = var.ses_sender_email
+  store_url          = "https://${module.cloudfront.cloudfront_domain_name}"
 
   depends_on = [module.signup_sqs]
 }

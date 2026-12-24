@@ -1,17 +1,15 @@
 package com.shopease.product.controller;
 
 import com.shopease.common.dto.ApiResponse;
-import com.shopease.product.dto.CreateProductRequest;
 import com.shopease.product.dto.ProductDto;
 import com.shopease.product.service.ProductService;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+/** Public, read-only catalog. Write endpoints live in {@link CatalogAdminController}. */
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
@@ -46,23 +44,6 @@ public class ProductController {
     public ResponseEntity<List<ProductDto>> getProductsByPriceRange(
             @RequestParam BigDecimal min, @RequestParam BigDecimal max) {
         return ResponseEntity.ok(productService.getProductsByPriceRange(min, max));
-    }
-
-    @PostMapping
-    public ResponseEntity<ProductDto> createProduct(@Valid @RequestBody CreateProductRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(productService.createProduct(request));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<ProductDto> updateProduct(@PathVariable Long id,
-                                                     @Valid @RequestBody CreateProductRequest request) {
-        return ResponseEntity.ok(productService.updateProduct(id, request));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse> deleteProduct(@PathVariable Long id) {
-        productService.deleteProduct(id);
-        return ResponseEntity.ok(new ApiResponse(true, "Product deleted successfully"));
     }
 
     @GetMapping("/health")

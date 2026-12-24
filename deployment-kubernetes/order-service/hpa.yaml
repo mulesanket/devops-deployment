@@ -23,12 +23,7 @@ spec:
           type: Utilization
           averageUtilization: 70
 
-    - type: Resource
-      resource:
-        name: memory
-        target:
-          type: Utilization
-          averageUtilization: 80
+    # No memory metric: the JVM keeps memory it has used, so pods would scale up and never back down.
 
   behavior:
     scaleUp:

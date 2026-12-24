@@ -8,18 +8,19 @@ export function CartProvider({ children }) {
   const { isAuthenticated } = useAuth()
   const [cart, setCart] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const fetchCart = useCallback(async () => {
+    setError('')
     if (!isAuthenticated) {
       setCart(null)
       return
     }
     setLoading(true)
     try {
-      const data = await cartApi.getCart()
-      setCart(data)
+      setCart(await cartApi.getCart())
     } catch (err) {
-      console.error('Failed to fetch cart:', err)
+      setError(err.message)
     } finally {
       setLoading(false)
     }
@@ -29,36 +30,31 @@ export function CartProvider({ children }) {
     fetchCart()
   }, [fetchCart])
 
+  // Throws on failure so the page that adds the product can show the reason.
   const addToCart = async (product) => {
-    const data = await cartApi.addToCart({
-      productId: product.id,
-      productName: product.name,
-      imageUrl: product.imageUrl,
-      price: product.price,
-      quantity: 1,
-    })
-    setCart(data)
+    setCart(await cartApi.addToCart(product.id, 1))
   }
 
-  const updateQuantity = async (itemId, quantity) => {
-    const data = await cartApi.updateQuantity(itemId, quantity)
-    setCart(data)
+  const change = async (action) => {
+    setError('')
+    try {
+      setCart(await action())
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
-  const removeItem = async (itemId) => {
-    const data = await cartApi.removeItem(itemId)
-    setCart(data)
-  }
-
-  const clearCart = async () => {
+  const updateQuantity = (itemId, quantity) => change(() => cartApi.updateQuantity(itemId, quantity))
+  const removeItem = (itemId) => change(() => cartApi.removeItem(itemId))
+  const clearCart = () => change(async () => {
     await cartApi.clearCart()
-    setCart({ ...cart, items: [], totalPrice: 0, totalItems: 0 })
-  }
+    return cartApi.getCart()
+  })
 
   const cartCount = cart?.totalItems || 0
 
   return (
-    <CartContext.Provider value={{ cart, loading, cartCount, addToCart, updateQuantity, removeItem, clearCart, fetchCart }}>
+    <CartContext.Provider value={{ cart, loading, error, cartCount, addToCart, updateQuantity, removeItem, clearCart, fetchCart }}>
       {children}
     </CartContext.Provider>
   )
