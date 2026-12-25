@@ -41,3 +41,8 @@ output "database_endpoint" {
   description = "Aurora writer endpoint. Use it in SPRING_DATASOURCE_URL in the four ConfigMaps."
   value       = module.rds.cluster_endpoint
 }
+
+output "signup_topic_arn" {
+  description = "SNS topic for signup events. Use it as AWS_SNS_TOPIC_ARN in the auth ConfigMap."
+  value       = module.signup_sns.topic_arn
+}

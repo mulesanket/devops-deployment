@@ -7,7 +7,7 @@ metadata:
     app: product-service-deployment
 
 spec:
-  replicas: 2
+  # No replicas value: the HPA sets it (minimum 2). A number here would reset the pod count on every release.
   selector:
     matchLabels:
       app: product-service-deployment
@@ -108,7 +108,7 @@ spec:
               cpu: 250m
               memory: 512Mi
             limits:
-              cpu: 500m
+              cpu: "1" # Java needs extra CPU to start: about 30s with 1 CPU, about 60s with 500m
               memory: 1Gi
 
           startupProbe:
