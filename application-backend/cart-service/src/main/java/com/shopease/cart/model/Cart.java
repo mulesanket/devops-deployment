@@ -23,6 +23,7 @@ public class Cart {
     @Column(nullable = false, unique = true)
     private String userEmail;
 
+    @OrderBy("id") // PostgreSQL has no fixed order: a changed line would jump to the end of the cart
     @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<CartItem> items = new ArrayList<>();
 

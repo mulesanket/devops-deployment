@@ -1,6 +1,7 @@
 package com.shopease.order.service;
 
 import com.shopease.common.exception.BadRequestException;
+import com.shopease.common.exception.ResourceAlreadyExistsException;
 import com.shopease.common.exception.ServiceUnavailableException;
 import com.shopease.order.client.CartClient;
 import com.shopease.order.client.StockClient;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,7 +37,8 @@ class OrderServiceTest {
     private static final String EMAIL = "alice@example.com";
     private static final String TOKEN = "token";
     private static final List<CartClient.Item> CART =
-            List.of(new CartClient.Item(1L, "Wireless Headphones", "/h.jpg", new BigDecimal("79.99"), 3));
+            List.of(new CartClient.Item(10L, 1L, "Wireless Headphones", "/h.jpg", new BigDecimal("79.99"), 3));
+    private static final List<Long> CART_ITEM_IDS = List.of(10L);
     private static final List<StockClient.Item> STOCK = List.of(new StockClient.Item(1L, 3));
 
     @Mock
@@ -51,7 +54,7 @@ class OrderServiceTest {
     private OrderService orderService;
 
     @Test
-    @DisplayName("placing an order reserves stock, saves exact totals and clears the cart")
+    @DisplayName("placing an order reserves stock, saves exact totals and empties the cart")
     void placeOrder_success() {
         when(cartClient.getItems(TOKEN)).thenReturn(CART);
         when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -61,7 +64,7 @@ class OrderServiceTest {
         assertThat(order.getTotalPrice()).isEqualByComparingTo("239.97");
         assertThat(order.getStatus()).isEqualTo("CONFIRMED");
         verify(stockClient).reserve(STOCK);
-        verify(cartClient).clear(TOKEN);
+        verify(cartClient).removeItems(TOKEN, CART_ITEM_IDS);
     }
 
     @Test
@@ -87,25 +90,49 @@ class OrderServiceTest {
     }
 
     @Test
-    @DisplayName("reserved stock is returned when saving the order fails")
+    @DisplayName("when saving fails, the stock is returned and the cart is kept")
     void placeOrder_saveFails_releasesStock() {
         when(cartClient.getItems(TOKEN)).thenReturn(CART);
-        when(orderRepository.save(any())).thenThrow(new IllegalStateException("db down"));
+        when(orderRepository.save(any())).thenThrow(new DataIntegrityViolationException("not a repeated order"));
 
         assertThatThrownBy(() -> orderService.placeOrder(EMAIL, TOKEN, new PlaceOrderRequest()))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(DataIntegrityViolationException.class);
         verify(stockClient).release(STOCK);
-        verify(cartClient, never()).clear(any());
+        verify(cartClient, never()).removeItems(any(), any());
     }
 
     @Test
-    @DisplayName("the order still succeeds when the cart can't be cleared")
+    @DisplayName("the order still succeeds when the cart can't be emptied")
     void placeOrder_clearFails_stillSucceeds() {
         when(cartClient.getItems(TOKEN)).thenReturn(CART);
         when(orderRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        doThrow(new ServiceUnavailableException("down", null)).when(cartClient).clear(TOKEN);
+        doThrow(new ServiceUnavailableException("down", null)).when(cartClient).removeItems(TOKEN, CART_ITEM_IDS);
 
         assertThat(orderService.placeOrder(EMAIL, TOKEN, new PlaceOrderRequest()).getTotalItems()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("cart items that were already ordered can't be ordered again")
+    void placeOrder_repeated_isRejected() {
+        when(cartClient.getItems(TOKEN)).thenReturn(CART);
+        when(orderRepository.findOrderedCartItemIds(CART_ITEM_IDS)).thenReturn(CART_ITEM_IDS);
+
+        assertThatThrownBy(() -> orderService.placeOrder(EMAIL, TOKEN, new PlaceOrderRequest()))
+                .isInstanceOf(ResourceAlreadyExistsException.class);
+        verify(stockClient, never()).reserve(any());
+        verify(cartClient).removeItems(TOKEN, CART_ITEM_IDS);
+    }
+
+    @Test
+    @DisplayName("of two identical orders at the same moment, the second gives its stock back")
+    void placeOrder_repeatedAtTheSameMoment_releasesStock() {
+        when(cartClient.getItems(TOKEN)).thenReturn(CART);
+        when(orderRepository.findOrderedCartItemIds(CART_ITEM_IDS)).thenReturn(List.of(), CART_ITEM_IDS);
+        when(orderRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate cart_item_id"));
+
+        assertThatThrownBy(() -> orderService.placeOrder(EMAIL, TOKEN, new PlaceOrderRequest()))
+                .isInstanceOf(ResourceAlreadyExistsException.class);
+        verify(stockClient).release(STOCK);
     }
 
     @Test

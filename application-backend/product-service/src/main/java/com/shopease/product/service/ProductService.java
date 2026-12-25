@@ -25,7 +25,7 @@ public class ProductService {
     }
 
     public List<ProductDto> getAllProducts() {
-        return productRepository.findByActiveTrue().stream()
+        return productRepository.findByActiveTrueOrderById().stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }
@@ -40,7 +40,7 @@ public class ProductService {
         if (!categoryRepository.existsById(categoryId)) {
             throw new ResourceNotFoundException("Category not found with id: " + categoryId);
         }
-        return productRepository.findByCategoryIdAndActiveTrue(categoryId).stream()
+        return productRepository.findByCategoryIdAndActiveTrueOrderById(categoryId).stream()
                 .map(this::toDto)
                 .collect(Collectors.toList());
     }

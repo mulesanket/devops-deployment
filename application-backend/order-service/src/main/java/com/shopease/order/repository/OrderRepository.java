@@ -18,6 +18,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Optional<Order> findByIdAndUserEmail(Long id, String userEmail);
 
+    /** The given cart items that are already part of an order. */
+    @Query("SELECT i.cartItemId FROM Order o JOIN o.items i WHERE i.cartItemId IN :cartItemIds")
+    List<Long> findOrderedCartItemIds(@Param("cartItemIds") List<Long> cartItemIds);
+
     /** Returns 1 for exactly one caller, so two cancel requests can't both return the stock. */
     @Modifying
     @Transactional

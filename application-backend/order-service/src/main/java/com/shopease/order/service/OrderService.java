@@ -1,6 +1,7 @@
 package com.shopease.order.service;
 
 import com.shopease.common.exception.BadRequestException;
+import com.shopease.common.exception.ResourceAlreadyExistsException;
 import com.shopease.common.exception.ResourceNotFoundException;
 import com.shopease.order.client.CartClient;
 import com.shopease.order.client.StockClient;
@@ -11,6 +12,7 @@ import com.shopease.order.model.OrderStatus;
 import com.shopease.order.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -39,6 +41,8 @@ public class OrderService {
         if (cartItems.isEmpty()) {
             throw new BadRequestException("Your cart is empty. Add items before placing an order.");
         }
+        List<Long> cartItemIds = cartItems.stream().map(CartClient.Item::id).toList();
+        rejectRepeatedOrder(token, cartItemIds);
 
         Order order = buildOrder(userEmail, request, cartItems);
         List<StockClient.Item> stockItems = stockItems(order);
@@ -48,17 +52,33 @@ public class OrderService {
             order = orderRepository.save(order);
         } catch (RuntimeException e) {
             releaseStock(stockItems, "saving the order failed");
+            if (e instanceof DataIntegrityViolationException) {
+                // Two identical requests can both pass the check above, but the database saves only one.
+                rejectRepeatedOrder(token, cartItemIds);
+            }
             throw e;
         }
 
-        try {
-            cartClient.clear(token);
-        } catch (Exception e) {
-            // The order is already placed, so this must not fail the request.
-            log.warn("Order {} was placed but the cart could not be cleared", order.getId(), e);
-        }
-
+        removeFromCart(token, cartItemIds);
         return toDto(order);
+    }
+
+    /** A double-click, second tab or retry must not order the same cart items again. */
+    private void rejectRepeatedOrder(String token, List<Long> cartItemIds) {
+        List<Long> alreadyOrdered = orderRepository.findOrderedCartItemIds(cartItemIds);
+        if (!alreadyOrdered.isEmpty()) {
+            removeFromCart(token, alreadyOrdered);
+            throw new ResourceAlreadyExistsException("Your cart had items that were already ordered. You can see them under My Orders.");
+        }
+    }
+
+    /** Best-effort: the items are already ordered, so a failure here must not fail the request. */
+    private void removeFromCart(String token, List<Long> cartItemIds) {
+        try {
+            cartClient.removeItems(token, cartItemIds);
+        } catch (Exception e) {
+            log.warn("Ordered items {} could not be removed from the cart", cartItemIds, e);
+        }
     }
 
     public List<OrderDto> getOrders(String userEmail) {
@@ -105,6 +125,7 @@ public class OrderService {
         for (CartClient.Item item : cartItems) {
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
+            orderItem.setCartItemId(item.id());
             orderItem.setProductId(item.productId());
             orderItem.setProductName(item.productName());
             orderItem.setImageUrl(item.imageUrl());

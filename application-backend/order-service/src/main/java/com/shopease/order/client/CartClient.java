@@ -15,7 +15,7 @@ public class CartClient {
 
     public record Cart(List<Item> items) {}
 
-    public record Item(Long productId, String productName, String imageUrl, BigDecimal price, int quantity) {}
+    public record Item(Long id, Long productId, String productName, String imageUrl, BigDecimal price, int quantity) {}
 
     private final RestClient restClient;
 
@@ -35,8 +35,10 @@ public class CartClient {
         }
     }
 
-    public void clear(String token) {
-        restClient.delete().uri("/api/cart")
+    /** Removes only these items, so anything added while the order was being placed stays in the cart. */
+    public void removeItems(String token, List<Long> itemIds) {
+        restClient.delete()
+                .uri(uri -> uri.path("/api/cart").queryParam("itemIds", itemIds.toArray()).build())
                 .headers(h -> h.setBearerAuth(token))
                 .retrieve()
                 .toBodilessEntity();

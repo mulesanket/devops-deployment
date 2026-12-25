@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/cart")
 public class CartController {
@@ -46,10 +48,12 @@ public class CartController {
         return ResponseEntity.ok(cartService.removeItem(email, itemId));
     }
 
+    /** Without itemIds the whole cart is emptied. */
     @DeleteMapping
-    public ResponseEntity<ApiResponse> clearCart(Authentication authentication) {
+    public ResponseEntity<ApiResponse> clearCart(Authentication authentication,
+                                                 @RequestParam(required = false) List<Long> itemIds) {
         String email = authentication.getPrincipal().toString();
-        cartService.clearCart(email);
+        cartService.clearCart(email, itemIds);
         return ResponseEntity.ok(new ApiResponse(true, "Cart cleared"));
     }
 

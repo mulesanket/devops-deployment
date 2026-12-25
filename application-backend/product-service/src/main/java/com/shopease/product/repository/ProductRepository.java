@@ -12,21 +12,23 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    List<Product> findByActiveTrue();
+    // Lists are sorted by id. PostgreSQL has no fixed order, so a product would jump to the end after each sale.
+
+    List<Product> findByActiveTrueOrderById();
 
     Optional<Product> findByIdAndActiveTrue(Long id);
 
-    List<Product> findByCategoryIdAndActiveTrue(Long categoryId);
+    List<Product> findByCategoryIdAndActiveTrueOrderById(Long categoryId);
 
     int countByCategoryIdAndActiveTrue(Long categoryId);
 
     @Query("SELECT p FROM Product p WHERE p.active = true AND " +
            "(LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-           "LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
+           "LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%'))) ORDER BY p.id")
     List<Product> searchProducts(@Param("keyword") String keyword);
 
     @Query("SELECT p FROM Product p WHERE p.active = true AND " +
-           "p.price BETWEEN :minPrice AND :maxPrice")
+           "p.price BETWEEN :minPrice AND :maxPrice ORDER BY p.id")
     List<Product> findByPriceRange(@Param("minPrice") BigDecimal minPrice,
                                    @Param("maxPrice") BigDecimal maxPrice);
 

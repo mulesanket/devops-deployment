@@ -39,7 +39,7 @@ function Checkout() {
       <div className="checkout-page">
         <div className="cart-empty">
           <h2>Your cart is empty</h2>
-          <p>Add some products before checking out.</p>
+          <p>{error || 'Add some products before checking out.'}</p>
           <Link to="/products" className="btn-hero">Browse Products</Link>
         </div>
       </div>
@@ -61,6 +61,8 @@ function Checkout() {
       fetchCart()
     } catch (err) {
       setError(err.message)
+      // The cart may have changed, for example if it was already ordered in another tab.
+      fetchCart()
     } finally {
       setLoading(false)
     }

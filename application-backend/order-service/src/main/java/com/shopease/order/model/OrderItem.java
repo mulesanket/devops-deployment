@@ -28,6 +28,10 @@ public class OrderItem {
     @EqualsAndHashCode.Exclude
     private Order order;
 
+    // The cart item this line came from. Unique, so the same cart item can't be ordered twice.
+    @Column(unique = true)
+    private Long cartItemId;
+
     @Column(nullable = false)
     private Long productId;
 
