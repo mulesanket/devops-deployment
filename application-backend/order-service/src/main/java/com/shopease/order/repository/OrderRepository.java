@@ -26,7 +26,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Modifying
     @Transactional
     @Query("UPDATE Order o SET o.status = com.shopease.order.model.OrderStatus.CANCELLED, " +
-           "o.updatedAt = local datetime " +
+           "o.updatedAt = instant " +
            "WHERE o.id = :id AND o.status IN (com.shopease.order.model.OrderStatus.PENDING, " +
            "com.shopease.order.model.OrderStatus.CONFIRMED, com.shopease.order.model.OrderStatus.PROCESSING)")
     int cancelIfOpen(@Param("id") Long id);

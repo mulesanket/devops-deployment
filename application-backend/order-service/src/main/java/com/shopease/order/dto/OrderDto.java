@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -27,6 +27,7 @@ public class OrderDto {
     private String shippingZip;
     private String shippingPhone;
 
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    // Sent as UTC with a "Z", so the browser can show the customer's own local time
+    private Instant createdAt;
+    private Instant updatedAt;
 }
