@@ -68,7 +68,7 @@ spec:
 
       containers:
         - name: order-service-workload
-          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-order-service:1.1.0
+          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-order-service:31a2747
           imagePullPolicy: IfNotPresent
 
           ports:

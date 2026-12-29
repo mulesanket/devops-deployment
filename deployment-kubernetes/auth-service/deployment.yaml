@@ -69,7 +69,7 @@ spec:
       containers:
         - name: auth-service-workload
           # Runbook step 5 writes the tag of the image it just pushed.
-          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:8f48e9
+          image: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service:31a2747
           imagePullPolicy: IfNotPresent
 
           ports:
