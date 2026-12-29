@@ -18,11 +18,3 @@ output "igw_id" {
 output "nat_gateway_id_1a" {
   value = aws_nat_gateway.nat_1a.id
 }
-
-output "nat_gateway_id_1b" {
-  value = aws_nat_gateway.nat_1b.id
-}
-
-output "nat_gateway_id_1c" {
-  value = aws_nat_gateway.nat_1c.id
-}

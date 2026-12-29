@@ -22,45 +22,18 @@ resource "aws_internet_gateway" "igw" {
   }
 }
 
-#ElasticIP-1
+#ElasticIP for the NAT Gateway
 resource "aws_eip" "nat_eip_az1" {
 }
 
-#ElasticIP-2
-resource "aws_eip" "nat_eip_az2" {
-}
-
-#ElasticIP-3
-resource "aws_eip" "nat_eip_az3" {
-}
-
-#NAT Gateway- AZ1
+#NAT Gateway- one for all three AZs, to save money. If AZ1 fails, the nodes in the
+#other AZs lose internet access too, so give each AZ its own in production.
 resource "aws_nat_gateway" "nat_1a" {
   allocation_id = aws_eip.nat_eip_az1.id
   subnet_id     = aws_subnet.public[0].id
 
   tags = {
     Name = "${var.project_name}-nat-gw-1a"
-  }
-}
-
-#NAT Gateway- AZ2
-resource "aws_nat_gateway" "nat_1b" {
-  allocation_id = aws_eip.nat_eip_az2.id
-  subnet_id     = aws_subnet.public[1].id
-
-  tags = {
-    Name = "${var.project_name}-nat-gw-1b"
-  }
-}
-
-#NAT Gateway- AZ3
-resource "aws_nat_gateway" "nat_1c" {
-  allocation_id = aws_eip.nat_eip_az3.id
-  subnet_id     = aws_subnet.public[2].id
-
-  tags = {
-    Name = "${var.project_name}-nat-gw-1c"
   }
 }
 
@@ -134,7 +107,7 @@ resource "aws_route_table" "rt_private_1b" {
 
   route {
     cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.nat_1b.id
+    nat_gateway_id = aws_nat_gateway.nat_1a.id
   }
 
   tags = {
@@ -148,7 +121,7 @@ resource "aws_route_table" "rt_private_1c" {
 
   route {
     cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.nat_1c.id
+    nat_gateway_id = aws_nat_gateway.nat_1a.id
   }
 
   tags = {

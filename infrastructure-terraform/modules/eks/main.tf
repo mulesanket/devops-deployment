@@ -55,8 +55,8 @@ resource "aws_eks_node_group" "worker_node_group" {
   version = var.eks_version
 
   scaling_config {
-    min_size     = 3
-    desired_size = 3
+    min_size     = 2
+    desired_size = 2
     max_size     = 6
   }
 

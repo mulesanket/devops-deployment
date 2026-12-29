@@ -58,7 +58,7 @@ done
 
 ## 3. Create the infrastructure
 
-**Cost:** about $15 a day at December 2026 Mumbai prices, before traffic, storage and tax: three NAT gateways $4.39, Aurora at its minimum size $4.32, three nodes $3.23, EKS $2.40 and the ALB $0.57. Billing starts with this step and ends when you tear everything down.
+**Cost:** about $11 a day at December 2026 Mumbai prices, before traffic, storage and tax: Aurora at its minimum size $4.32, EKS $2.40, two nodes $2.15, the NAT gateway $1.46 and the ALB $0.57. Billing starts with this step and ends when you tear everything down.
 
 ```bash
 terraform -chdir=$TF init
@@ -78,7 +78,7 @@ kubectl -n external-secrets get deploy
 kubectl top nodes
 ```
 
-**Checkpoint:** three nodes are `Ready`, the controllers are running and `kubectl top nodes` shows numbers.
+**Checkpoint:** two nodes are `Ready`, the controllers are running and `kubectl top nodes` shows numbers.
 
 ## 4. Fill in the ConfigMaps
 
@@ -230,6 +230,7 @@ terraform -chdir=$TF destroy
 - **Admin role:** needed before the catalogue can be managed through the API.
 - **CI/CD:** the repo has no pipeline. Automate steps 5, 7 and 9.
 - **Node scaling:** the HPAs add pods, but nothing adds nodes, so extra pods stay `Pending` under heavy load. Add Karpenter or Cluster Autoscaler.
+- **NAT gateway:** there is only one, to save money. If its zone fails, all nodes lose internet access. Give each zone its own.
 - **Kubernetes API access:** the EKS endpoint accepts connections from any IP address, although an AWS login is still required. Turn on private endpoint access for the nodes, then limit `cluster_api_cidrs` to your own addresses.
 - **SES:** request production access so any customer can receive email.
 - **Protection:** add AWS WAF rate limits on `/api/auth/*`, alarms and central logs, and enable Aurora deletion protection and a final snapshot.
