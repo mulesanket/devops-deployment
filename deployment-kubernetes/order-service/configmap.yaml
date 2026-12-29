@@ -17,5 +17,5 @@ data:
   APP_CART_SERVICE_URL: http://cart-service.shopease-webapp-development.svc.cluster.local:80
   APP_PRODUCT_SERVICE_URL: http://product-service.shopease-webapp-development.svc.cluster.local:80
 
-  # The CloudFront URL. Runbook step 4 replaces the wildcard with the exact address.
-  APP_CORS_ALLOWED_ORIGINS: "https://*.cloudfront.net"
+  # The CloudFront URL (terraform output cloudfront_domain_name).
+  APP_CORS_ALLOWED_ORIGINS: "https://d2yw04abxmqfcc.cloudfront.net"
