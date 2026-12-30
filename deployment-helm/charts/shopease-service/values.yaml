@@ -19,8 +19,6 @@ externalSecret:
 serviceAccount:
   annotations: {} # eks.amazonaws.com/role-arn, for a service that calls AWS
 
-priorityClassName: shopease-high
-
 resources:
   requests:
     cpu: 250m

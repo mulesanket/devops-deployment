@@ -1,6 +1,5 @@
 # auth-service, the same in every environment
 containerPort: 8080
-priorityClassName: shopease-critical
 
 config:
   APP_JWT_EXPIRATION_MS: "86400000" # 24 hours

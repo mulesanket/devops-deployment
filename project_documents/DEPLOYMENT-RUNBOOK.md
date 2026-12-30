@@ -133,10 +133,10 @@ git commit -m "Deploy $TAG" $H
 
 ## 6. Create the shared cluster objects
 
-The services share the namespace, the priority classes and the connection to AWS Secrets Manager, so these aren't part of the chart.
+The services share the namespace and the connection to AWS Secrets Manager, so these aren't part of the chart.
 
 ```bash
-kubectl apply -f $K/base/namespace.yaml -f $K/base/priority-classes.yaml -f $K/base/cluster-secret-store.yaml
+kubectl apply -f $K/base/namespace.yaml -f $K/base/cluster-secret-store.yaml
 kubectl wait --for=condition=Ready clustersecretstore/aws-secrets-manager --timeout=120s
 ```
 
