@@ -1,0 +1,9 @@
+image:
+  repository: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-cart-service
+  tag: "31a2747"
+
+externalSecret:
+  key: shopease/development/cart-service
+
+config:
+  APP_PRODUCT_SERVICE_URL: http://product-service.shopease-webapp-development.svc.cluster.local:80

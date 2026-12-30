@@ -1,0 +1,44 @@
+# Defaults for every ShopEase microservice. Each release adds three files on top, in this order:
+#   services/<service>.yaml                    what the service is, the same in every environment
+#   environments/<environment>/common.yaml     what all services share in that environment
+#   environments/<environment>/<service>.yaml  what only this service needs there, such as its image
+# values.schema.json checks the result, so a typo or a missing value stops the release.
+
+image:
+  repository: "" # required
+  tag: "" # required, always in quotes: YAML reads a commit such as 1234e56 as a number
+
+containerPort: 8080
+
+# Settings that aren't secret. The container gets them as environment variables, and a change restarts the pods.
+config: {}
+
+externalSecret:
+  key: "" # required: the secret in AWS Secrets Manager. Each key in it becomes an environment variable.
+
+serviceAccount:
+  annotations: {} # eks.amazonaws.com/role-arn, for a service that calls AWS
+
+priorityClassName: shopease-high
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1" # Java needs extra CPU to start: about 30s with 1 CPU, about 60s with 500m
+    memory: 1Gi
+
+autoscaling:
+  minReplicas: 2 # so the service survives the loss of one pod or node
+  maxReplicas: 10
+  targetCPU: 70 # percent of the requested CPU
+
+# All services share one ALB. Each adds its own paths to it.
+ingress:
+  enabled: true
+  groupName: ""
+  loadBalancerName: ""
+  groupOrder: 100
+  paths: []
+  healthCheckPath: /

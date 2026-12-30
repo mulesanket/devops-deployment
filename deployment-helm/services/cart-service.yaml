@@ -1,0 +1,8 @@
+# cart-service, the same in every environment
+containerPort: 8082
+
+ingress:
+  groupOrder: 30
+  paths:
+    - /api/cart
+  healthCheckPath: /api/cart/health

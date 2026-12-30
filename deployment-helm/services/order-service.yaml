@@ -1,0 +1,11 @@
+# order-service, the same in every environment
+containerPort: 8083
+
+autoscaling:
+  maxReplicas: 8
+
+ingress:
+  groupOrder: 40
+  paths:
+    - /api/orders
+  healthCheckPath: /api/orders/health

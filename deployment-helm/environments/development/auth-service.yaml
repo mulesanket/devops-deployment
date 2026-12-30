@@ -1,0 +1,15 @@
+image:
+  repository: 028872333925.dkr.ecr.ap-south-1.amazonaws.com/shopease-webapp-development-auth-service
+  tag: "31a2747"
+
+serviceAccount:
+  annotations:
+    # Lets the pods publish to SNS without AWS keys (terraform output auth_service_irsa_role_arn).
+    eks.amazonaws.com/role-arn: arn:aws:iam::028872333925:role/shopease-webapp-development-auth-service-irsa
+
+externalSecret:
+  key: shopease/development/auth-service
+
+config:
+  AWS_REGION: ap-south-1
+  AWS_SNS_TOPIC_ARN: arn:aws:sns:ap-south-1:028872333925:shopease-webapp-development-signup-topic

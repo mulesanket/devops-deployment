@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image", "containerPort", "config", "externalSecret", "serviceAccount", "priorityClassName", "resources", "autoscaling", "ingress"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "tag"],
+      "properties": {
+        "repository": { "type": "string", "pattern": "^[^:]+$" },
+        "tag": { "type": "string", "minLength": 1, "not": { "const": "latest" } }
+      }
+    },
+    "containerPort": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+    "config": {
+      "type": "object",
+      "description": "Names with PASSWORD or SECRET are refused, because such values belong in AWS Secrets Manager.",
+      "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$", "not": { "pattern": "PASSWORD|SECRET" } },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "externalSecret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 }
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "priorityClassName": { "enum": ["shopease-critical", "shopease-high", "shopease-medium", "shopease-low"] },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "limits"],
+      "properties": {
+        "requests": { "type": "object", "required": ["cpu", "memory"] },
+        "limits": { "type": "object", "required": ["memory"] }
+      }
+    },
+    "autoscaling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minReplicas", "maxReplicas", "targetCPU"],
+      "properties": {
+        "minReplicas": { "type": "integer", "minimum": 1 },
+        "maxReplicas": { "type": "integer", "minimum": 1 },
+        "targetCPU": { "type": "integer", "minimum": 1, "maximum": 100 }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "groupName": { "type": "string" },
+        "loadBalancerName": { "type": "string" },
+        "groupOrder": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "paths": {
+          "type": "array",
+          "description": "CloudFront sends only /api/* to the ALB, and /internal/* must never be public.",
+          "items": { "type": "string", "pattern": "^/api/" }
+        },
+        "healthCheckPath": { "type": "string", "pattern": "^/" }
+      },
+      "if": { "properties": { "enabled": { "const": true } } },
+      "then": {
+        "properties": {
+          "groupName": { "minLength": 1 },
+          "loadBalancerName": { "minLength": 1 },
+          "paths": { "minItems": 1 }
+        }
+      }
+    }
+  }
+}

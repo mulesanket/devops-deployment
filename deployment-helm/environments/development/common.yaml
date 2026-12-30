@@ -1,0 +1,10 @@
+# Shared by all services in the development environment. Runbook step 4 fills in the addresses from Terraform.
+config:
+  # The database password isn't here. It comes from AWS Secrets Manager.
+  SPRING_DATASOURCE_URL: jdbc:postgresql://shopease-webapp-development-cluster.cluster-c3qa2isi03fw.ap-south-1.rds.amazonaws.com:5432/shopease
+  SPRING_DATASOURCE_USERNAME: shopease_admin
+  APP_CORS_ALLOWED_ORIGINS: https://d2yw04abxmqfcc.cloudfront.net
+
+ingress:
+  groupName: shopease-webapp
+  loadBalancerName: shopease-webapp-alb # Terraform finds the ALB by this name to connect CloudFront

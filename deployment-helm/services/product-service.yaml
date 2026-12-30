@@ -1,0 +1,12 @@
+# product-service, the same in every environment
+containerPort: 8081
+
+autoscaling:
+  maxReplicas: 15
+
+ingress:
+  groupOrder: 20
+  paths:
+    - /api/products
+    - /api/categories
+  healthCheckPath: /api/products/health

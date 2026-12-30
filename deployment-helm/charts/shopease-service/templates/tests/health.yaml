@@ -1,0 +1,23 @@
+# "helm test <release>" runs this pod once. It calls the service by its name, as the other services do.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    {{- include "shopease-service.podSecurityContext" . | nindent 4 }}
+  containers:
+    - name: health
+      image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+      command: ["wget", "-qO-", "-T", "10", "http://{{ .Release.Name }}/actuator/health/readiness"]
+      securityContext:
+        {{- include "shopease-service.containerSecurityContext" . | nindent 8 }}
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi

@@ -1,6 +1,6 @@
 # ShopEase deployment runbook
 
-Deploys ShopEase to an empty AWS account: Terraform builds the infrastructure, External Secrets Operator (ESO) delivers generated passwords to EKS, and one CloudFront URL serves both the storefront and `/api/*`.
+Deploys ShopEase to an empty AWS account: Terraform builds the infrastructure, External Secrets Operator (ESO) delivers generated passwords to EKS, Helm deploys the four services, and one CloudFront URL serves both the storefront and `/api/*`.
 
 ```
 Browser ── HTTPS ──> CloudFront ──┬── /       ──> S3 (React app)
@@ -8,18 +8,18 @@ Browser ── HTTPS ──> CloudFront ──┬── /       ──> S3 (Reac
 auth-service ──> SNS ──> SQS ──> Lambda ──> SES (welcome email)
 ```
 
-**State on December 24, 2026:** a read-only check of account `028872333925` found no EKS cluster, Aurora cluster, ECR repositories, ALB, CloudFront distribution or Terraform state bucket. Follow every step, in order.
+**State on December 30, 2026:** the development environment is live in account `028872333925` at https://d2yw04abxmqfcc.cloudfront.net. For a new release, go to [Routine operations](#routine-operations). To build an environment from nothing, follow every step, in order.
 
 ## 0. Before you start
 
-Use one Linux machine with Git, Java 21, Maven, Docker with Buildx, Node.js 22.12+, AWS CLI v2, Terraform 1.10+, and `kubectl` for EKS 1.35. It only builds and deploys; the app runs in AWS. An EC2 instance with 4 GB of memory and 25 GB of disk is enough.
+Use one Linux machine with Git, Java 21, Maven, Docker with Buildx, Node.js 22.12+, AWS CLI v2, Terraform 1.10+, `kubectl` for EKS 1.35, and [Helm 4.3](https://helm.sh/docs/intro/install/). It only builds and deploys; the app runs in AWS. An EC2 instance with 4 GB of memory and 25 GB of disk is enough.
 
 Run the commands in Bash from the repo root. Use the same AWS identity for Terraform and `kubectl`: the identity that creates the cluster becomes its administrator.
 
 ```bash
 export AWS_REGION=ap-south-1
 export CLUSTER=shopease-webapp-dev NS=shopease-webapp-development
-export TF=infrastructure-terraform/environments/development K=deployment-kubernetes
+export TF=infrastructure-terraform/environments/development K=deployment-kubernetes H=deployment-helm
 aws sts get-caller-identity   # must show 028872333925
 ```
 
@@ -80,9 +80,14 @@ kubectl top nodes
 
 **Checkpoint:** two nodes are `Ready`, the controllers are running and `kubectl top nodes` shows numbers.
 
-## 4. Fill in the ConfigMaps
+## 4. Fill in the settings
 
-Each service reads its non-secret settings from its `configmap.yaml`. These commands fill in what Terraform just created: the database address and website URL for all four services, and the SNS topic and IAM role for auth-service.
+All four services use one Helm chart, `$H/charts/shopease-service`, and each service is its own release. Two folders hold their values:
+
+- `$H/services/`: what each service is, such as its port and API paths. This is the same in every environment.
+- `$H/environments/development/`: what belongs to this environment, such as addresses and image tags. `common.yaml` is for all services.
+
+The chart turns the settings under `config:` into a ConfigMap. These commands fill in what Terraform just created: the database address and website URL for all four services, and the SNS topic and IAM role for auth-service.
 
 ```bash
 DB=$(terraform -chdir=$TF output -raw database_endpoint)
@@ -91,12 +96,12 @@ TOPIC=$(terraform -chdir=$TF output -raw signup_topic_arn)
 ROLE=$(terraform -chdir=$TF output -raw auth_service_irsa_role_arn)
 
 sed -i -E "s|(SPRING_DATASOURCE_URL: jdbc:postgresql://)[^:]+|\1${DB:?}|
-           s|(APP_CORS_ALLOWED_ORIGINS: ).*|\1\"${SITE:?}\"|
-           s|(AWS_SNS_TOPIC_ARN: ).*|\1${TOPIC:?}|" $K/*-service/configmap.yaml
-sed -i -E "s|(eks.amazonaws.com/role-arn: ).*|\1${ROLE:?}|" $K/auth-service/service-account.yaml
+           s|(APP_CORS_ALLOWED_ORIGINS: ).*|\1${SITE:?}|
+           s|(AWS_SNS_TOPIC_ARN: ).*|\1${TOPIC:?}|
+           s|(eks.amazonaws.com/role-arn: ).*|\1${ROLE:?}|" $H/environments/development/*.yaml
 
-git diff $K                # check the new values
-git commit -m "Point the manifests at the new environment" $K
+git diff $H                # check the new values
+git commit -m "Point the services at the new environment" $H
 ```
 
 If a value is missing, the command stops with an error and changes nothing.
@@ -119,43 +124,42 @@ for s in auth product cart order; do
 done
 ```
 
-When all four images are in ECR, write their tag into the manifests:
+When all four images are in ECR, write their tag into the values files. Keep the quotes, because YAML reads some commits as numbers:
 
 ```bash
-sed -i -E "s|(shopease-webapp-development-[a-z]+-service:).*|\1${TAG:?}|" $K/*-service/deployment.yaml
-git commit -m "Deploy $TAG" $K
+sed -i -E "s|^(  tag: ).*|\1\"${TAG:?}\"|" $H/environments/development/*-service.yaml
+git commit -m "Deploy $TAG" $H
 ```
 
-## 6. Sync the secrets
+## 6. Create the shared cluster objects
+
+The services share the namespace, the priority classes and the connection to AWS Secrets Manager, so these aren't part of the chart.
 
 ```bash
 kubectl apply -f $K/base/namespace.yaml -f $K/base/priority-classes.yaml -f $K/base/cluster-secret-store.yaml
 kubectl wait --for=condition=Ready clustersecretstore/aws-secrets-manager --timeout=120s
-for s in auth product cart order; do
-  kubectl apply -f $K/$s-service/service-account.yaml -f $K/$s-service/configmap.yaml \
-    -f $K/$s-service/service.yaml -f $K/$s-service/external-secret.yaml || break
-done
-kubectl -n $NS wait --for=condition=Ready externalsecret --all --timeout=180s
 ```
 
-**Checkpoint:** all four ExternalSecrets are `Ready`. There are no `secret.yaml` files any more; ESO creates the Kubernetes Secrets.
+**Checkpoint:** the last command prints `condition met`, so ESO can read AWS Secrets Manager.
 
 ## 7. Deploy the services
 
 ```bash
 for s in auth product cart order; do
-  kubectl apply -f $K/$s-service/deployment.yaml || break
-  kubectl -n $NS rollout status deploy/$s-service-deployment --timeout=10m || break
+  helm upgrade --install $s-service $H/charts/shopease-service -n $NS \
+    -f $H/services/$s-service.yaml \
+    -f $H/environments/development/common.yaml \
+    -f $H/environments/development/$s-service.yaml \
+    --description "commit $(git rev-parse --short HEAD)" \
+    --rollback-on-failure --wait --timeout 10m || break
 done
-for s in auth product cart order; do
-  kubectl apply -f $K/$s-service/pdb.yaml -f $K/$s-service/hpa.yaml -f $K/$s-service/ingress.yaml
-done
-kubectl -n $NS get pods,hpa,ingress
+for s in auth product cart order; do helm test $s-service -n $NS || break; done
+kubectl -n $NS get pods,hpa,ingress,externalsecret
 ```
 
-If a pod isn't ready, run `kubectl -n $NS logs deploy/<name>`. Readiness includes the database connection, so a wrong `SPRING_DATASOURCE_URL` shows up here.
+The same loop installs, updates and repeats: a service whose files didn't change isn't restarted. If a release fails, Helm puts the previous one back, or removes the service if it was the first. To see why, run the command for that service without `--rollback-on-failure`. Then find the new pod with `kubectl -n $NS get pods` and read its log with `kubectl -n $NS logs <pod>`. Readiness includes the database connection, so a wrong `SPRING_DATASOURCE_URL` shows up here.
 
-**Checkpoint:** each service has two pods (it starts with one, then the HPA adds the second), and all four Ingresses show the same `internal-...elb.amazonaws.com` address. That address isn't reachable from the internet; this is intended.
+**Checkpoint:** every test ends with `Phase: Succeeded`, all four ExternalSecrets are `Ready`, and each service has two pods (it starts with one, then the HPA adds the second). All four Ingresses show the same `internal-...elb.amazonaws.com` address. That address isn't reachable from the internet; this is intended.
 
 ## 8. Connect CloudFront to the API
 
@@ -194,9 +198,20 @@ In the browser: sign up, log in, add to cart, order, refresh the order page, the
 
 ## Routine operations
 
-**Release:** commit the change, repeat step 5, then run the first loop in step 7. If the storefront changed, repeat step 9 too.
+**Release:** commit the change, then repeat steps 5 and 7. If the storefront changed, repeat step 9 too.
 
-**Roll back:** run `kubectl -n $NS rollout undo deploy/<name>`. Then put the old tag back in that service's `deployment.yaml`, or the next release will bring the bad version back.
+**Change a setting:** edit it in `$H/environments/development/`, commit, then repeat step 7. Only the services that use it restart.
+
+**Roll back:** pick the last good revision from the history, which shows the Git commit of each release. The rollback brings back its image and its settings.
+
+```bash
+helm history auth-service -n $NS
+helm rollback auth-service <revision> -n $NS --wait --timeout 10m
+```
+
+Then undo the change in Git too, or the next release will bring the bad version back.
+
+**Never use `kubectl apply` or `kubectl edit` on the four services.** Helm would no longer know what is running, and the next release can fail with a conflict. `kubectl rollout restart` is fine.
 
 **Rotate the database password.** Expect a short interruption: pods use the old password until they restart.
 
@@ -216,8 +231,8 @@ Use `-replace=random_password.jwt_secret` for the JWT key. That logs every user 
 ```bash
 # 1. set enable_api_origin = false in terraform.tfvars
 terraform -chdir=$TF apply
-# 2. delete the Ingresses and wait for the ALB to go
-kubectl -n $NS delete ingress --all
+# 2. remove the services and wait for the ALB to go
+helm uninstall auth-service product-service cart-service order-service -n $NS --wait
 aws elbv2 wait load-balancers-deleted --names shopease-webapp-alb
 # 3. this deletes the database without a final snapshot
 terraform -chdir=$TF destroy

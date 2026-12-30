@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Release.Name }}-pdb
+  labels:
+    {{- include "shopease-service.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "shopease-service.selectorLabels" . | nindent 6 }}
+  unhealthyPodEvictionPolicy: IfHealthyBudget
